@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus Timer</title>
+  <style>
+    :root { --bg:#0f172a; --card:#111827; --text:#e5e7eb; --muted:#9ca3af; --accent:#22c55e; --accent2:#3b82f6; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; background:linear-gradient(135deg,#020617,#111827); color:var(--text); font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    .card { width:min(92vw,420px); background:rgba(17,24,39,.9); border:1px solid rgba(255,255,255,.08); border-radius:20px; padding:24px; box-shadow:0 20px 50px rgba(0,0,0,.4); }
+    h1 { margin:0 0 8px; font-size:1.2rem; font-weight:700; }
+    p { margin:0 0 18px; color:var(--muted); font-size:.92rem; }
+    .time { text-align:center; font-size:4rem; font-weight:800; letter-spacing:2px; margin:8px 0 20px; }
+    .row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+    button { border:0; border-radius:12px; padding:10px 14px; font-weight:700; cursor:pointer; color:white; background:#374151; }
+    .primary { background:var(--accent2); }
+    .success { background:var(--accent); color:#052e16; }
+    .danger { background:#ef4444; }
+    .ghost { background:#1f2937; color:#d1d5db; }
+    .preset { background:#1e293b; font-weight:600; }
+    .footer { margin-top:16px; text-align:center; color:#6b7280; font-size:.8rem; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>⏱️ Focus Timer</h1>
+    <p>형님 전용 간단 타이머 (Pomodoro)</p>
+    <div id="time" class="time">25:00</div>
+
+    <div class="row" style="margin-bottom:10px;">
+      <button class="preset" data-min="25">25분 집중</button>
+      <button class="preset" data-min="5">5분 휴식</button>
+      <button class="preset" data-min="15">15분 정리</button>
+    </div>
+
+    <div class="row">
+      <button id="start" class="success">시작</button>
+      <button id="pause" class="primary">일시정지</button>
+      <button id="reset" class="danger">리셋</button>
+    </div>
+
+    <div class="footer">브라우저 닫아도 탭 열려있으면 계속 동작합니다.</div>
+  </main>
+
+  <script>
+    let totalSeconds = 25 * 60;
+    let remaining = totalSeconds;
+    let timer = null;
+
+    const timeEl = document.getElementById('time');
+    const startBtn = document.getElementById('start');
+    const pauseBtn = document.getElementById('pause');
+    const resetBtn = document.getElementById('reset');
+    const presetBtns = [...document.querySelectorAll('.preset')];
+
+    function format(sec){
+      const m = String(Math.floor(sec/60)).padStart(2,'0');
+      const s = String(sec%60).padStart(2,'0');
+      return `${m}:${s}`;
+    }
+
+    function render(){
+      timeEl.textContent = format(remaining);
+      document.title = `${format(remaining)} · Focus Timer`;
+    }
+
+    function beep(){
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type='sine'; o.frequency.value=880;
+        o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.001, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime+0.01);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.4);
+        o.start(); o.stop(ctx.currentTime+0.4);
+      } catch {}
+    }
+
+    function start(){
+      if(timer) return;
+      timer = setInterval(()=>{
+        remaining--;
+        if(remaining <= 0){
+          clearInterval(timer); timer = null; remaining = 0; render(); beep();
+          alert('타이머 종료!');
+          return;
+        }
+        render();
+      },1000);
+    }
+
+    function pause(){ clearInterval(timer); timer = null; }
+    function reset(){ pause(); remaining = totalSeconds; render(); }
+
+    startBtn.addEventListener('click', start);
+    pauseBtn.addEventListener('click', pause);
+    resetBtn.addEventListener('click', reset);
+
+    presetBtns.forEach(btn=>btn.addEventListener('click',()=>{
+      totalSeconds = Number(btn.dataset.min)*60;
+      remaining = totalSeconds;
+      render();
+    }));
+
+    render();
+  </script>
+</body>
+</html>
